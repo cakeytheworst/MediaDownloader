@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import sys
+from typing import TYPE_CHECKING
 
 from downloader.config import SUPPORTED_URL_PREFIXES
 from downloader.core.batch_import import (
@@ -17,7 +18,6 @@ from downloader.core.queue_manager import QueueManager
 from downloader.core.thumbnail_cache import ThumbnailCache
 from downloader.core.ytdlp_client import YtDlpClient
 from downloader.db.repository import DownloadRepository
-from downloader.ui.add_dialog import AddDownloadDialog, MetadataFetchWorker
 from downloader.ui.animations import (
     animate_fade_in,
     pulse_widget_border,
@@ -52,7 +52,6 @@ from downloader.ui.qt import (
 )
 from downloader.ui.quality_picker import QualityPickerButton
 from downloader.ui.queue_view import TaskListView
-from downloader.ui.settings_dialog import SettingsDialog
 from downloader.ui.theme import (
     apply_theme,
     get_theme_tokens,
@@ -71,6 +70,10 @@ from downloader.ui.widgets import (
     create_themed_button,
     open_in_file_manager,
 )
+
+if TYPE_CHECKING:
+    from downloader.ui.add_dialog import AddDownloadDialog, MetadataFetchWorker
+    from downloader.ui.settings_dialog import SettingsDialog
 
 # Shorter labels for the compact quality selector in the main window.
 SHORT_PRESET_LABELS = {
@@ -130,6 +133,7 @@ class MainWindow(QMainWindow):
         self.title_bar.close_requested.connect(self.close)
         self.setMenuWidget(self.title_bar)
 
+        self.logo_label = self.title_bar.logo_label
         self.brand_label = self.title_bar.brand_label
         self.btn_theme_toggle = self.title_bar.btn_theme_toggle
         self.btn_settings = self.title_bar.btn_settings
@@ -403,6 +407,8 @@ class MainWindow(QMainWindow):
         """Apply Windows 11 rounded corners and theme-matched DWM border when supported."""
         if sys.platform != "win32":
             return
+        if not self.testAttribute(Qt.WidgetAttribute.WA_WState_Created):
+            return
         try:
             import ctypes
 
@@ -581,6 +587,8 @@ class MainWindow(QMainWindow):
         self.link_preview.show_loading(clean, self._theme_mode, duration_ms=dur)
 
         self._cancel_preview_worker()
+        from downloader.ui.add_dialog import MetadataFetchWorker
+
         worker = MetadataFetchWorker(self._create_preview_client(), clean, self)
         worker.succeeded.connect(lambda info, expected=clean: self._on_preview_metadata_ready(expected, info))
         worker.failed.connect(lambda err, expected=clean: self._on_preview_metadata_failed(expected, err))
@@ -826,6 +834,8 @@ class MainWindow(QMainWindow):
         if not url:
             return None
         self.link_preview.dismiss(animate=False)
+        from downloader.ui.add_dialog import AddDownloadDialog
+
         dlg = AddDownloadDialog(
             url,
             self.repo.get_settings(),
@@ -861,6 +871,8 @@ class MainWindow(QMainWindow):
 
     def _on_open_settings(self) -> SettingsDialog:
         self.link_preview.dismiss(animate=False)
+        from downloader.ui.settings_dialog import SettingsDialog
+
         dlg = SettingsDialog(self.repo.get_settings(), self.modal_overlay.card)
         self.modal_overlay.show_panel(
             dlg,

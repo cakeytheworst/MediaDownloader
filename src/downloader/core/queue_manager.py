@@ -9,8 +9,6 @@ import threading
 import time
 from typing import Callable
 
-import psutil
-
 from downloader.core.audio_platforms import (
     apply_audio_tags,
     extract_spotify_info,
@@ -33,6 +31,8 @@ def terminate_process_tree(proc: subprocess.Popen) -> None:
     """Reliably terminate a subprocess and all its children (e.g., ffmpeg)."""
     if proc.poll() is not None:
         return
+    import psutil
+
     try:
         parent = psutil.Process(proc.pid)
         children = parent.children(recursive=True)

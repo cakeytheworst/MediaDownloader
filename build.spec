@@ -12,6 +12,9 @@ bin_dir = project_root / "bin"
 datas = [
     (str(assets_dir / "theme.qss"), "assets"),
     (str(assets_dir / "app_icon.ico"), "assets"),
+    (str(assets_dir / "app_icon.png"), "assets"),
+    (str(assets_dir / "logo_light.png"), "assets"),
+    (str(assets_dir / "logo_dark.png"), "assets"),
     (str(assets_dir / "chevron_down.png"), "assets"),
     (str(assets_dir / "fonts"), "assets/fonts"),
 ]
@@ -50,16 +53,13 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="MediaDownloader",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    upx_exclude=[],
-    runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -67,4 +67,14 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=str(assets_dir / "app_icon.ico"),
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="MediaDownloader",
 )

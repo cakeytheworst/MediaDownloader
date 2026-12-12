@@ -331,7 +331,7 @@ class ThickSteppedSlider(QWidget):
         painter.setBrush(QColor(t.pill_track_bg))
         painter.drawRoundedRect(track, radius, radius)
 
-        # 2. Active solid fill clipped cleanly inside the track
+        # 2. Active solid fill clipped cleanly inside the track (stops cleanly at thumb center)
         clip_path = QPainterPath()
         clip_rect = track.adjusted(0.75, 0.75, -0.75, -0.75)
         clip_path.addRoundedRect(clip_rect, clip_rect.height() / 2.0, clip_rect.height() / 2.0)
@@ -339,11 +339,10 @@ class ThickSteppedSlider(QWidget):
         painter.save()
         painter.setClipPath(clip_path)
         fill_color = QColor(t.accent_hover if (self._dragging or self._hovered) else t.accent_primary)
-        fill_right = min(track.right(), thumb_cx + thumb_r * 0.4)
-        fill_rect = QRectF(track.left(), track.top(), max(0.0, fill_right - track.left()), track.height())
+        fill_rect = QRectF(track.left(), track.top(), max(0.0, thumb_cx - track.left()), track.height())
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(fill_color)
-        painter.drawRoundedRect(fill_rect, radius, radius)
+        painter.drawRect(fill_rect)
         painter.restore()
 
         # 3. Subtle tick dots inside the track
@@ -362,13 +361,16 @@ class ThickSteppedSlider(QWidget):
             painter.setBrush(dot_color)
             painter.drawEllipse(QRectF(cx - dot_r, cy - dot_r, dot_r * 2.0, dot_r * 2.0))
 
-        # 4. Crisp circular thumb
-        thumb_rect = QRectF(thumb_cx - thumb_r, cy - thumb_r, thumb_r * 2.0, thumb_r * 2.0)
-        if t.mode == "light":
-            painter.setPen(QPen(QColor(t.accent_primary), 1.5))
+        # 4. Crisp circular thumb (black fill + white outline in dark mode; white fill + accent outline in light mode)
+        stroke_w = 2.5 if t.mode == "dark" else 2.25
+        inner_r = thumb_r - stroke_w / 2.0
+        thumb_rect = QRectF(thumb_cx - inner_r, cy - inner_r, inner_r * 2.0, inner_r * 2.0)
+        if t.mode == "dark":
+            painter.setPen(QPen(QColor("#ffffff"), stroke_w))
+            painter.setBrush(QColor("#000000"))
         else:
-            painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#ffffff"))
+            painter.setPen(QPen(QColor(t.accent_primary), stroke_w))
+            painter.setBrush(QColor("#ffffff"))
         painter.drawEllipse(thumb_rect)
 
         # 5. Compact tick labels aligned directly beneath each dot

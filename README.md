@@ -31,4 +31,4 @@ python -m unittest discover -s tests -v
 pyinstaller build.spec --noconfirm
 ```
 
-The standalone executable will be generated at `dist\MediaDownloader.exe`.
+The executable bundle will be generated at `dist\MediaDownloader\MediaDownloader.exe`.

@@ -10,8 +10,6 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
-import requests
-
 from downloader.core.models import MediaInfo, PlaylistEntry
 
 _USER_AGENT = (
@@ -265,6 +263,8 @@ def _extract_og_meta(page_html: str) -> dict[str, str]:
 
 def extract_spotify_info(url: str, *, timeout: int = 15) -> MediaInfo:
     """Resolve Spotify track, album, playlist, or episode metadata without API keys."""
+    import requests
+
     headers = {"User-Agent": _USER_AGENT}
     resolved_url = (url or "").strip()
 
@@ -378,6 +378,8 @@ def apply_audio_tags(
         cover_mime = "image/jpeg"
         if thumbnail_url and thumbnail_url.startswith(("http://", "https://")):
             try:
+                import requests
+
                 resp = requests.get(thumbnail_url, headers={"User-Agent": _USER_AGENT}, timeout=10)
                 if resp.status_code == 200 and resp.content:
                     cover_bytes = resp.content

@@ -2,7 +2,6 @@
    Dual-mode palettes, solid 5%-delta pill buttons, download box, link preview card */
 
 * {
-    font-family: "Segoe UI Variable Text", "Segoe UI", "Inter", sans-serif;
     font-size: 13px;
     color: {TEXT_SECONDARY};
     outline: none;
@@ -24,12 +23,16 @@ QFrame#TitleBar {
     border-bottom: 1px solid {BORDER_TITLEBAR};
 }
 QLabel#TitleBarBrand {
-    font-family: "{BRAND_FONT}", "Montserrat Black", "Montserrat", "Segoe UI Variable Display", sans-serif;
+    font-family: "{BRAND_FONT}";
     font-size: 13px;
     font-weight: 800;
     color: {BRAND_TEXT};
     letter-spacing: 0.4px;
     background-color: transparent;
+}
+QLabel#TitleBarLogo {
+    background-color: transparent;
+    border: none;
 }
 QFrame#TitleBarDivider {
     background-color: {BORDER_TITLEBAR};
@@ -81,7 +84,7 @@ QFrame#DownloadBox {
 
 /* ---------- Typography helpers ---------- */
 QLabel#Brand {
-    font-family: "{BRAND_FONT}", "Montserrat Black", "Montserrat", "Segoe UI Variable Display", sans-serif;
+    font-family: "{BRAND_FONT}";
     font-size: 17px;
     font-weight: 900;
     color: {BRAND_TEXT};

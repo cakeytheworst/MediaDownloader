@@ -7,7 +7,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import requests
 
 from downloader.config import get_user_bin_dir, is_frozen
 from downloader.core.ffmpeg_utils import _creationflags, get_ytdlp_version, invalidate_binary_cache
@@ -38,6 +37,8 @@ def check_ytdlp_update(custom_path: str = "", timeout: int = 10) -> UpdateResult
     current_raw = get_ytdlp_version(custom_path)
     current_tag = get_clean_version_tag(current_raw)
     try:
+        import requests
+
         resp = requests.get(
             GITHUB_LATEST_RELEASE_API,
             headers={"Accept": "application/vnd.github+json", "User-Agent": "MediaDownloader/1.0"},
@@ -108,6 +109,8 @@ def update_ytdlp(custom_path: str = "", timeout: int = 90) -> UpdateResult:
     download_url = GITHUB_LATEST_WIN_EXE_URL if sys.platform == "win32" else GITHUB_LATEST_UNIX_BIN_URL
     tmp_path = target_bin.with_suffix(".tmp")
     try:
+        import requests
+
         with requests.get(
             download_url,
             headers={"User-Agent": "MediaDownloader/1.0"},

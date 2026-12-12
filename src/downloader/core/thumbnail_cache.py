@@ -7,8 +7,6 @@ import hashlib
 from pathlib import Path
 import threading
 
-import requests
-
 from downloader.config import get_thumbnails_cache_dir
 from downloader.ui.glyphs import render_glyph_pixmap
 from downloader.ui.qt import (
@@ -44,6 +42,8 @@ class _FetchRunnable(QRunnable):
 
     def run(self) -> None:
         try:
+            import requests
+
             resp = requests.get(self.url, timeout=8)
             if resp.status_code == 200 and resp.content:
                 try:

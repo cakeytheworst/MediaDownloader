@@ -9,6 +9,7 @@ import subprocess
 import sys
 from typing import Callable
 
+from downloader.config import get_assets_dir
 from downloader.core.audio_platforms import detect_platform_label, is_audio_platform_url
 from downloader.core.models import MediaInfo, TaskStatus, format_duration
 from downloader.core.thumbnail_cache import ThumbnailCache, render_placeholder, round_pixmap
@@ -200,8 +201,24 @@ class StatusBadge(QWidget):
         self._dot_label.setPixmap(_render_status_dot_pixmap(self._current_hex_color, step))
 
 
+_APP_ICON_CACHE: QIcon | None = None
+
+
 def create_app_icon() -> QIcon:
-    """Generate a crisp flat app icon harmonized with the v2.0 lilac & charcoal palette."""
+    """Load the bundled application icon (ICO/PNG) with a programmatic fallback."""
+    global _APP_ICON_CACHE
+    if _APP_ICON_CACHE is not None and not _APP_ICON_CACHE.isNull():
+        return _APP_ICON_CACHE
+
+    assets_dir = get_assets_dir()
+    for filename in ("app_icon.ico", "app_icon.png"):
+        icon_path = assets_dir / filename
+        if icon_path.is_file():
+            icon = QIcon(str(icon_path))
+            if not icon.isNull() and icon.availableSizes():
+                _APP_ICON_CACHE = icon
+                return _APP_ICON_CACHE
+
     pix = QPixmap(64, 64)
     pix.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pix)
@@ -224,7 +241,28 @@ def create_app_icon() -> QIcon:
     painter.drawPolygon(triangle)
     painter.drawRoundedRect(20, 47, 24, 4, 2, 2)
     painter.end()
-    return QIcon(pix)
+    _APP_ICON_CACHE = QIcon(pix)
+    return _APP_ICON_CACHE
+
+
+@lru_cache(maxsize=8)
+def load_titlebar_logo_pixmap(theme_mode: str, target_height: int = 20) -> QPixmap:
+    """Load the theme-appropriate titlebar logo (light/dark) scaled crisply at 2x DPR."""
+    normalized = normalize_theme_mode(theme_mode)
+    filename = "logo_dark.png" if normalized == "dark" else "logo_light.png"
+    logo_path = get_assets_dir() / filename
+    if not logo_path.is_file():
+        return QPixmap()
+
+    raw = QPixmap(str(logo_path))
+    if raw.isNull() or raw.height() <= 0:
+        return QPixmap()
+
+    dpr = 2.0
+    phys_h = max(1, int(round(target_height * dpr)))
+    scaled = raw.scaledToHeight(phys_h, Qt.TransformationMode.SmoothTransformation)
+    scaled.setDevicePixelRatio(dpr)
+    return scaled
 
 
 def open_in_file_manager(path_str: str, fallback_dir: str = "") -> None:
@@ -1728,6 +1766,13 @@ class CustomTitleBar(QFrame):
         layout.setContentsMargins(12, 0, 0, 0)
         layout.setSpacing(0)
 
+        # Top-left theme-aware brand logo (mouse-transparent for window dragging)
+        self.logo_label = QLabel(self)
+        self.logo_label.setObjectName("TitleBarLogo")
+        self.logo_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.logo_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        layout.addWidget(self.logo_label)
+
         layout.addStretch(1)
 
         # Tool buttons (just before window action buttons)
@@ -1798,7 +1843,6 @@ class CustomTitleBar(QFrame):
         self.brand_label.setFont(brand_font)
         self.brand_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.brand_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self.brand_label.adjustSize()
 
         self.set_theme_mode(self._theme_mode)
         self._center_brand()
@@ -1808,9 +1852,10 @@ class CustomTitleBar(QFrame):
         lw = self.brand_label.width()
         lh = self.brand_label.height()
         ideal_x = (self.width() - lw) // 2
-        # Keep clear of the right-side controls on very narrow widths
+        # Keep clear of both the top-left logo and the right-side controls on narrow widths
+        left_limit = (self.logo_label.x() + self.logo_label.width() + 10) if self.logo_label.width() > 0 else 12
         right_limit = self.btn_theme_toggle.x() - 10 if self.btn_theme_toggle.x() > 0 else self.width()
-        x = max(12, min(ideal_x, right_limit - lw))
+        x = max(left_limit, min(ideal_x, right_limit - lw))
         y = max(0, (self.height() - lh) // 2)
         self.brand_label.setGeometry(x, y, lw, lh)
 
@@ -1818,6 +1863,19 @@ class CustomTitleBar(QFrame):
         self._theme_mode = normalize_theme_mode(theme_mode)
         t = get_theme_tokens(self._theme_mode)
         is_dark = self._theme_mode == "dark"
+
+        logo_pix = load_titlebar_logo_pixmap(self._theme_mode, target_height=20)
+        if not logo_pix.isNull():
+            dpr = logo_pix.devicePixelRatio() or 1.0
+            self.logo_label.setFixedSize(
+                int(round(logo_pix.width() / dpr)),
+                int(round(logo_pix.height() / dpr)),
+            )
+            self.logo_label.setPixmap(logo_pix)
+            self.logo_label.show()
+        else:
+            self.logo_label.clear()
+            self.logo_label.hide()
 
         self.btn_theme_toggle.setIcon(glyph_icon("sun" if is_dark else "moon", t.text_muted, 15))
         self.btn_theme_toggle.setToolTip(

@@ -6,7 +6,6 @@ from functools import lru_cache
 import os
 import sys
 from pathlib import Path
-import platformdirs
 
 APP_NAME = "MediaDownloader"
 APP_VERSION = "4.0.0"
@@ -62,6 +61,8 @@ def get_app_data_dir(*, create: bool = True) -> Path:
     if override:
         path = Path(override)
     else:
+        import platformdirs
+
         path = Path(platformdirs.user_data_dir(APP_NAME, appauthor=False))
     return _ensure_dir(path) if create else path
 
