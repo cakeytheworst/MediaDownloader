@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mediadownloader"
+version = "4.0.0"
+description = "MediaDownloader - Desktop Video & Audio Stream Downloader powered by yt-dlp and FFmpeg"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "PyQt6>=6.5.0",
+    "yt-dlp>=2025.1.1",
+    "requests>=2.31.0",
+    "platformdirs>=4.0.0",
+    "psutil>=5.9.0",
+    "Pillow>=10.0.0",
+]
+
+[project.scripts]
+mediadownloader = "downloader.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
